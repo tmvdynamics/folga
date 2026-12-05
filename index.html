@@ -495,14 +495,6 @@ html{-webkit-tap-highlight-color:transparent}
 .cd.pago .dv{color:var(--faint);text-decoration:line-through}
 .cd.hj{border-color:var(--green)}
 .cd.on{background:var(--green-l);border-color:var(--green)}
-/* bloqueio */
-.trava{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center;padding:24px}
-.tv-box{width:100%;max-width:300px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.tv-box h2{margin:0;font-size:20px}
-.tv-box form{display:flex;flex-direction:column;gap:10px;width:100%}
-.tv-box .logo{width:52px;height:52px;border-radius:15px}
-.tv-box .btn{width:100%;justify-content:center}
-.in.pin{text-align:center;font-size:22px;letter-spacing:.35em;height:52px}
 @media print{.top,.btn,.icon,.acts{display:none!important}body{background:#fff;color:#000}}
 </style>
 </head>
@@ -529,7 +521,6 @@ html{-webkit-tap-highlight-color:transparent}
 <div id="modal"></div>
 <div id="toast"></div>
 <div id="dlg2"></div>
-<div id="trava"></div>
 
 <script>
 /* =========================================================
@@ -931,89 +922,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => re
 const SOL = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const LUA = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>';
 
-// ---------- privacidade: esconder valores e bloqueio ao abrir ----------
+// ---------- privacidade: esconder valores ----------
 const OLHO = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OLHO_X = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.7 10.7 0 0112 19c-6.5 0-10-7-10-7a18 18 0 015.1-5.9M9.9 5.2A9.5 9.5 0 0112 5c6.5 0 10 7 10 7a18 18 0 01-2.2 3.2"/><path d="M14.1 14.1a3 3 0 01-4.2-4.2M2 2l20 20"/></svg>';
 function alternarPrivado(){
   privado = !privado;
   try { if (privado) localStorage.setItem(KEY_PRIV, '1'); else localStorage.removeItem(KEY_PRIV); } catch(e){}
   render();
-}
-// o bloqueio fica só neste aparelho (não vai no backup); o PIN é guardado embaralhado (SHA-256 com sal)
-const KEY_TRAVA = 'meu-controle:bloqueio';
-const trava = () => { try { return JSON.parse(localStorage.getItem(KEY_TRAVA) || 'null'); } catch(e){ return null; } };
-const gravarTrava = t => { if (t) localStorage.setItem(KEY_TRAVA, JSON.stringify(t)); else localStorage.removeItem(KEY_TRAVA); };
-const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
-const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function hashPIN(pin, sal){ return b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sal + '|' + pin))); }
-let digitalOk = false;
-try { window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.().then(v => { digitalOk = !!v; if (ui?.aba === 'ajustes') render(); }).catch(() => {}); } catch(e){}
-async function pedirDigital(){
-  const t = trava(); if (!t?.cred) return false;
-  try {
-    await navigator.credentials.get({ publicKey:{ challenge:crypto.getRandomValues(new Uint8Array(32)), allowCredentials:[{ type:'public-key', id:deB64(t.cred) }], userVerification:'required', timeout:60000 } });
-    return true;
-  } catch(e){ return false; }
-}
-let travado = false, saiuEm = 0;
-const atras = on => document.querySelectorAll('header.top, #app, #modal').forEach(el => el.inert = on);
-function destravar(){ travado = false; $('#trava').innerHTML = ''; atras(false); }
-function mostrarTrava(){
-  const t = trava(); if (!t || travado) return;
-  travado = true; atras(true);
-  $('#trava').innerHTML = `<div class="trava" role="dialog" aria-modal="true" aria-label="App bloqueado"><div class="tv-box">
-    <span class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 4 7-8"/><path d="M15 7h5v5"/></svg></span>
-    <h2>Folga</h2><div class="muted">Digite seu PIN</div>
-    <form id="frmTrava"><input name="pin" class="in pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><button class="btn primary">Entrar</button></form>
-    ${t.cred ? '<button class="btn" id="btDigital">Usar digital</button>' : ''}
-    <div class="hint neg" id="tvErro" style="margin:0;min-height:18px"></div>
-    <button class="lnk faint" id="btEsqueci" style="font-size:12.5px">Esqueci o PIN</button>
-  </div></div>`;
-  const f = $('#frmTrava');
-  f.onsubmit = async e => {
-    e.preventDefault();
-    if (await hashPIN(f.pin.value.trim(), t.sal) === t.hash) return destravar();
-    $('#tvErro').textContent = 'PIN errado.'; f.pin.value = ''; f.pin.focus();
-  };
-  const dig = async () => { if (await pedirDigital()) destravar(); };
-  if ($('#btDigital')){ $('#btDigital').onclick = dig; dig(); } else setTimeout(() => f.pin.focus(), 30);
-  // esqueceu: espera 30 s e tira o bloqueio (os dados continuam). Quem só pegou o aparelho por um instante não consegue.
-  $('#btEsqueci').onclick = () => {
-    const b = $('#btEsqueci'); if (b.disabled) return;
-    b.disabled = true; let n = 30;
-    const tick = () => {
-      if (!travado) return;
-      if (n-- > 0){ b.textContent = `Tirando o bloqueio em ${n + 1} s… (os dados continuam)`; return setTimeout(tick, 1000); }
-      gravarTrava(null); destravar(); render(); toast('Bloqueio removido. Crie um PIN novo em Ajustes.');
-    };
-    tick();
-  };
-}
-// volta a pedir o PIN se o app ficou mais de 1 minuto em segundo plano
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) saiuEm = Date.now();
-  else if (saiuEm && Date.now() - saiuEm > 60000) mostrarTrava();
-});
-// janelinha para digitar o PIN (Ajustes)
-function pedirPIN(titulo, msg = ''){
-  return new Promise(resolve => {
-    const box = $('#dlg2');
-    box.innerHTML = `<div class="ov ov2"><form class="dlg dlg-msg" role="alertdialog" aria-modal="true">
-      <h3>${titulo}</h3>${msg ? `<div class="dmsg">${msg}</div>` : ''}
-      <input name="pin" class="in pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN">
-      <div class="dlg-f"><button type="button" class="btn ghost" data-r="0">Cancelar</button><button class="btn primary">OK</button></div>
-    </form></div>`;
-    const f = box.querySelector('form'), fim = v => { box.innerHTML = ''; resolve(v); };
-    f.onsubmit = e => { e.preventDefault(); fim(f.pin.value.trim()); };
-    f.onkeydown = e => { if (e.key === 'Escape'){ e.stopPropagation(); fim(null); } };
-    f.querySelector('[data-r="0"]').onclick = () => fim(null);
-    setTimeout(() => f.pin.focus(), 20);
-  });
-}
-async function conferePIN(titulo){
-  const t = trava(), p = await pedirPIN(titulo, 'Digite o PIN atual.'); if (p == null) return false;
-  if (await hashPIN(p, t.sal) === t.hash) return true;
-  await avisar('PIN errado.'); return false;
 }
 
 function render(){
@@ -1943,10 +1858,6 @@ function telaAjustes(){
     <div class="card-h"><h2>Privacidade</h2></div>
     <div class="set-row"><div class="main"><div class="t">Esconder valores</div><div class="s">Troca todos os valores por R$ •••. Também pelo botão do olho, no topo.</div></div>
       <div class="btns"><button class="btn sm" data-act="olho">${privado ? 'Mostrar' : 'Esconder'}</button></div></div>
-    <div class="set-row"><div class="main"><div class="t">Bloqueio ao abrir ${trava() ? '<span class="badge">ligado</span>' : ''}</div><div class="s">Pede um PIN ao abrir o app e quando ele fica mais de 1 minuto fechado. Vale só neste aparelho.</div></div>
-      <div class="btns">${trava() ? `<button class="btn sm" data-act="pinCriar">Trocar PIN</button><button class="btn sm ghost" data-act="pinTirar">Desligar</button>` : `<button class="btn sm" data-act="pinCriar">Criar PIN</button>`}</div></div>
-    ${trava() && (digitalOk || trava().cred) ? `<div class="set-row"><div class="main"><div class="t">Digital ${trava().cred ? '<span class="badge">ligada</span>' : ''}</div><div class="s">Entra com a digital (ou o rosto) no lugar do PIN.</div></div>
-      <div class="btns">${trava().cred ? '<button class="btn sm ghost" data-act="digitalTirar">Desligar</button>' : '<button class="btn sm" data-act="digitalLigar">Ligar</button>'}</div></div>` : ''}
   </section>
   <section class="card">
     <div class="card-h"><h2>Configuração</h2></div>
@@ -2505,34 +2416,6 @@ const acoes = {
   },
   revTudo: () => { ui.revTudo = !ui.revTudo; render(); },
   olho: alternarPrivado,
-  pinCriar: async () => {
-    const ant = trava();
-    if (ant && !(await conferePIN('Trocar PIN'))) return;
-    const a = await pedirPIN(ant ? 'Novo PIN' : 'Criar PIN', 'De 4 a 8 números.'); if (a == null) return;
-    if (!/^\d{4,8}$/.test(a)) return avisar('O PIN precisa ter de 4 a 8 números.');
-    const b = await pedirPIN('Repita o PIN'); if (b == null) return;
-    if (a !== b) return avisar('Os dois PINs não são iguais. Tente de novo.');
-    const sal = b64(crypto.getRandomValues(new Uint8Array(16)));
-    gravarTrava({ sal, hash:await hashPIN(a, sal), cred:ant?.cred || null });
-    render(); toast(ant ? 'PIN trocado' : 'Bloqueio ligado');
-  },
-  pinTirar: async () => {
-    if (!(await conferePIN('Desligar bloqueio'))) return;
-    gravarTrava(null); render(); toast('Bloqueio desligado');
-  },
-  digitalLigar: async () => {
-    const t = trava(); if (!t) return;
-    try {
-      const c = await navigator.credentials.create({ publicKey:{
-        challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{ name:'Folga' },
-        user:{ id:crypto.getRandomValues(new Uint8Array(16)), name:'Folga', displayName:'Folga' },
-        pubKeyCredParams:[{ type:'public-key', alg:-7 }, { type:'public-key', alg:-257 }],
-        authenticatorSelection:{ authenticatorAttachment:'platform', userVerification:'required', residentKey:'discouraged' },
-        timeout:60000, attestation:'none' } });
-      t.cred = b64(c.rawId); gravarTrava(t); render(); toast('Digital ligada');
-    } catch(e){ avisar('Não deu para ligar a digital neste aparelho. O PIN continua valendo.'); }
-  },
-  digitalTirar: () => { const t = trava(); if (!t) return; t.cred = null; gravarTrava(t); render(); toast('Digital desligada'); },
   cal: id => { ui.cal = id === '1'; ui.diaSel = null; try { localStorage.setItem('meu-controle:cal', ui.cal ? '1' : ''); } catch(e){} render(); },
   diaSel: id => { ui.diaSel = ui.diaSel === +id ? null : +id; render(); },
   edit: ref => { const [col, id] = ref.split(':'); abrirForm(Object.keys(COL).find(k => COL[k] === col), id); },
@@ -2686,7 +2569,7 @@ document.addEventListener('input', e => {
   box.replaceWith(tmp.querySelector('#comprasCorpo'));
 });
 document.addEventListener('keydown', e => {
-  if ($('#dlg2').innerHTML || travado) return;
+  if ($('#dlg2').innerHTML) return;
   if (e.key === 'Escape' && form) return fecharForm();
   if (form || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2699,9 +2582,9 @@ window.addEventListener('storage', e => { if (e.key === KEY){ state = carregar()
 
 /* ---------- início ---------- */
 state = carregar();
+try { localStorage.removeItem('meu-controle:bloqueio'); } catch(e){} // o bloqueio por PIN foi retirado
 if (!localStorage.getItem(KEY)) salvar(); // grava os dados iniciais na primeira abertura
 ui = { aba:'resumo', sub:'gastos', mes:mesAtual(), vista:'pago', cat:null, busca:'', relN:6, passo:0, wzCartao:null, fatAberta:null, cal:(() => { try { return localStorage.getItem('meu-controle:cal') === '1'; } catch(e){ return false; } })(), diaSel:null, revTudo:false };
-mostrarTrava();
 render();
 // atalho do ícone (segurar o ícone do app → "Nova compra"): abre direto o formulário
 { const novo = new URLSearchParams(location.search).get('novo');
