@@ -1,11 +1,11 @@
 /* Folga — faz o app abrir sem internet.
    Os SEUS DADOS não ficam aqui: ficam no aparelho (localStorage) e nunca são apagados por este arquivo.
    Com internet, o app sempre busca a versão mais nova do site; sem internet, usa a última guardada. */
-const CACHE = 'folga-v3';
+const CACHE = 'folga-v4';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, { cache:'reload' })))));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
@@ -16,7 +16,8 @@ self.addEventListener('activate', e => {
 
 // rede primeiro (pega atualização), com limite de 4 s; se falhar, usa a cópia guardada
 function redePrimeiro(req){
-  const rede = fetch(req).then(r => {
+  // no-cache: sempre confere com o servidor (evita esperar até 10 min pela atualização)
+  const rede = fetch(req.mode === 'navigate' ? req.url : req, { cache:'no-cache' }).then(r => {
     if (r.ok){ const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
     return r;
   });
