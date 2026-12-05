@@ -203,10 +203,6 @@ details.mais summary{cursor:pointer;color:var(--muted);font-size:13px}
 .in.inv,.money.inv{border-color:var(--red)!important;box-shadow:0 0 0 3px var(--red-l)!important}
 @media (max-width:600px){.ov2{place-items:center;padding:20px}.dlg-msg{border-radius:18px}}
 
-/* devo a pessoas (resumo) */
-.devo{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.dv{background:var(--bg);border-radius:12px;padding:12px 14px}
-.dvh{display:flex;justify-content:space-between;margin-bottom:6px}
 .dv .s{font-size:12.5px;color:var(--muted);margin-top:6px}
 .lnk-sm{font-size:12.5px;color:var(--green-d);text-decoration:none;white-space:nowrap}
 .bk[role=button]{cursor:pointer;border-radius:6px}
@@ -228,18 +224,15 @@ details.mais summary{cursor:pointer;color:var(--muted);font-size:13px}
 :root{--k-fat:#5b7fa6;--k-neg:#d06a6a;--k-emp:#3f93ad;--k-ter:#8b7bb8;--k-out:#d49b3a}
 .stack{height:14px;gap:2px;background:transparent}
 .stack i:first-child{border-radius:999px 0 0 999px} .stack i:last-child{border-radius:0 999px 999px 0}
-.brk{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;margin-top:4px}
-.bk{display:grid;grid-template-columns:14px 1fr auto 40px;align-items:center;gap:6px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line2)}
-.bk .bn{color:var(--muted)} .bk .bv{font-weight:600} .bk .bp{text-align:right;color:var(--faint);font-size:12px}
-.bk.res .bn,.bk.res .bv{color:var(--green-d);font-weight:700}
-@media (max-width:600px){.brk{grid-template-columns:1fr}}
 
 /* a conta do mês */
 .cl{display:grid;grid-template-columns:18px 1fr auto;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--line2)}
 .cl .s1{color:var(--faint);font-weight:700;text-align:center}
 .cl .l{color:var(--text)}
 .cl .l small{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-top:1px;font-weight:400}
-.cl .v{font-weight:600;white-space:nowrap}
+.cl .v{font-weight:600;white-space:nowrap;text-align:right}
+.cl .v small{display:block;font-size:11px;font-weight:400;color:var(--faint)}
+.cl .l .dot{margin-right:7px}
 .cl.ent .v{color:var(--green-d)}
 .cl.zero{opacity:.5}
 .cl.tot{border-top:1.5px solid var(--text);border-bottom:0;margin-top:2px;font-weight:700}
@@ -908,7 +901,7 @@ function render(){
   $('#tabs').innerHTML = TABS.map(([k, n, ic]) => `<button class="${ui.aba === k ? 'on' : ''}" data-act="aba" data-id="${k}"><span class="ti">${ICON[ic]}</span>${n}</button>`).join('');
   $('#btnAjustes').classList.toggle('on', ui.aba === 'ajustes');
   const telas = { resumo:telaResumo, lanc:telaLanc, dividas:telaDividas, metas:telaMetas, relatorios:telaRelatorios, ajustes:telaAjustes, assistente:telaAssistente };
-  $('#app').innerHTML = (ui.aba === 'assistente' ? '' : bannerBackup()) + telas[ui.aba]();
+  $('#app').innerHTML = (ui.aba === 'resumo' ? bannerBackup() : '') + telas[ui.aba]();
   if (abaHist === null) history.replaceState({ aba:ui.aba }, '');
   else if (ui.aba !== abaHist && !voltando) history.pushState({ aba:ui.aba }, '');
   abaHist = ui.aba;
@@ -957,21 +950,21 @@ function telaResumo(){
   const pct = v => R.entradas ? Math.round(v / R.entradas * 100) + '%' : '–';
   const stack = R.entradas || R.comp ? `
     <div class="stack">${partes.map(([n, v, c]) => `<i style="width:${(v / escala * 100).toFixed(2)}%;background:${c}" aria-label="${n}: ${brl(v)}"></i>`).join('')}</div>
-    ${R.comp + R.guardar > R.entradas ? `<div class="hint neg" style="margin:-6px 0 8px">As saídas passam do que entra em ${brl(R.comp + R.guardar - R.entradas)}.</div>` : ''}
-    <div class="brk">${partes.map(([n, v, c]) => `<div class="bk ${n === 'Ainda tenho' ? 'res' : ''}" ${{'Negociação':'dividas','Empréstimos':'dividas','Terceiros':'dividas','Contas e outros':'lanc'}[n] ? `data-act="aba" data-id="${{'Negociação':'dividas','Empréstimos':'dividas','Terceiros':'dividas','Contas e outros':'lanc'}[n]}" role="button"` : ''}><i class="dot" style="background:${c}"></i><span class="bn">${n}</span><span class="num bv">${brl(v)}</span><span class="num bp">${pct(v)}</span></div>`).join('')}</div>` : '';
+    ${R.comp + R.guardar > R.entradas ? `<div class="hint neg" style="margin:2px 0 0">As saídas passam do que entra em ${brl(R.comp + R.guardar - R.entradas)}.</div>` : ''}` : '';
 
-  const linha = (sinal, rot, v, cls = '', sub = '') => `<div class="cl ${cls}"><span class="s1">${sinal}</span><span class="l">${rot}${sub ? `<small>${sub}</small>` : ''}</span><span class="v num">${brl(v)}</span></div>`;
+  const linha = (sinal, rot, v, cls = '', sub = '', cor = '') => `<div class="cl ${cls}"><span class="s1">${sinal}</span><span class="l">${cor && v > 0 ? `<i class="dot" style="background:${cor}"></i>` : ''}${rot}${sub ? `<small>${sub}</small>` : ''}</span><span class="v num">${brl(v)}${cor && v > 0 && R.entradas ? `<small>${pct(v)}</small>` : ''}</span></div>`;
   const fatCards = state.cartoes.map(c => [c, soma(R.faturas[c.id] || [])]).filter(([, v]) => v);
   const contaHTML = `
     ${linha('+', 'Entra', R.entradas, 'ent', R.totRec ? `salário e outras ${brl(R.totEnt)} · a receber ${brl(R.totRec)}` : '')}
-    ${fatCards.length ? fatCards.map(([c, v]) => linha('−', 'Fatura ' + esc(c.nome), r2(v - soma((R.faturas[c.id] || []).filter(x => x.ref.cat === 'divida'))), '', `vence dia ${c.vence}`)).join('') : linha('−', 'Faturas do cartão', 0, 'zero')}
-    ${R.totNeg ? linha('−', 'Negociação', R.totNeg, '', Object.values(R.faturas).flat().filter(x => x.ref.cat === 'divida').map(x => esc(x.ref.desc) + (x.info ? ' ' + x.info : '')).join(' · ') + ' · vem na fatura') : ''}
-    ${linha('−', 'Empréstimos', R.totEmp, R.totEmp ? '' : 'zero', R.emprest.map(x => esc(x.ref.desc) + ' ' + x.info).join(' · '))}
-    ${linha('−', 'Terceiros', R.totTerc, R.totTerc ? '' : 'zero', R.terc.length ? R.terc.map(x => esc(x.ref.quem) + ' ' + brl0(x.valor)).join(' · ') : 'pessoas a quem você deve')}
-    ${linha('−', 'Contas e outros', R.totAv, R.totAv ? '' : 'zero', R.avista.length ? R.avista.slice(0, 3).map(x => esc(x.ref.desc)).join(', ') + (R.avista.length > 3 ? '…' : '') : 'Pix, débito, boletos')}
+    ${fatCards.length ? fatCards.map(([c, v]) => linha('−', 'Fatura ' + esc(c.nome), r2(v - soma((R.faturas[c.id] || []).filter(x => x.ref.cat === 'divida'))), '', `vence dia ${c.vence}`, 'var(--k-fat)')).join('') : linha('−', 'Faturas do cartão', 0, 'zero')}
+    ${R.totNeg ? linha('−', 'Negociação', R.totNeg, '', Object.values(R.faturas).flat().filter(x => x.ref.cat === 'divida').map(x => esc(x.ref.desc) + (x.info ? ' ' + x.info : '')).join(' · ') + ' · vem na fatura', 'var(--k-neg)') : ''}
+    ${linha('−', 'Empréstimos', R.totEmp, R.totEmp ? '' : 'zero', R.emprest.map(x => esc(x.ref.desc) + ' ' + x.info).join(' · '), 'var(--k-emp)')}
+    ${linha('−', 'Terceiros', R.totTerc, R.totTerc ? '' : 'zero', R.terc.length ? R.terc.map(x => esc(x.ref.quem) + ' ' + brl(x.valor)).join(' · ') : 'pessoas a quem você deve', 'var(--k-ter)')}
+    ${linha('−', 'Contas e outros', R.totAv, R.totAv ? '' : 'zero', R.avista.length ? R.avista.slice(0, 3).map(x => esc(x.ref.desc)).join(', ') + (R.avista.length > 3 ? '…' : '') : 'Pix, débito, boletos', 'var(--k-out)')}
+    ${R.guardar ? `
     ${linha('=', 'Folga do mês', folga, 'tot ' + (folga < 0 ? 'neg' : ''), 'o que sobra depois de pagar tudo')}
-    ${linha('−', rotGuardar(), R.guardar, R.guardar ? '' : 'zero', state.metas.length ? `já guardou ${brl(guardadoNoMes(M))} nas caixinhas` : '')}
-    ${linha('=', R.livre < 0 ? 'Vai faltar' : 'Ainda tenho', R.livre, 'res ' + (R.livre < 0 ? 'neg' : 'pos'), 'para gastar até o fim do mês')}`;
+    ${linha('−', rotGuardar(), R.guardar, '', state.metas.length ? `já guardou ${brl(guardadoNoMes(M))} nas caixinhas` : '', 'var(--green-m)')}` : ''}
+    ${linha('=', R.livre < 0 ? 'Vai faltar' : 'Ainda tenho', R.livre, 'res ' + (R.livre < 0 ? 'neg' : 'pos'), R.guardar ? 'para gastar até o fim do mês' : 'o que sobra depois de pagar tudo', 'var(--green)')}`;
 
   const hero = `
   <section class="hero-grid">
@@ -996,7 +989,8 @@ function telaResumo(){
     if (!tot && !state.conferencias?.[`${M}|${c.id}`]) continue;
     const d = datasFatura(c, M), banco = state.conferencias?.[`${M}|${c.id}`];
     const conf = banco == null ? '<span class="amb">não conferida com o banco</span>' : Math.abs(banco - tot) < 0.05 ? '<span class="pos">✓ bate com o banco</span>' : '<span class="amb">diferente do banco</span>';
-    venc.push({ chave:`${M}|fatura|${c.id}`, dia:c.vence, t:'Fatura ' + esc(c.nome), s:`${itens.length} ${itens.length === 1 ? 'item' : 'itens'} · fecha ${dataBR(d.fecha)} · ${conf}`, v:tot, cartao:c, itens });
+    const neg = soma(itens.filter(x => x.ref.cat === 'divida'));
+    venc.push({ chave:`${M}|fatura|${c.id}`, dia:c.vence, t:'Fatura ' + esc(c.nome), s:`${itens.length} ${itens.length === 1 ? 'item' : 'itens'}${neg ? ' · inclui negociação ' + brl(neg) : ''} · fecha ${dataBR(d.fecha)} · ${conf}`, v:tot, cartao:c, itens });
   }
   for (const x of R.terc) venc.push({ chave:`${M}|terc|${x.ref.id}`, dia:x.dia, t:esc(x.ref.quem) + ' · ' + esc(x.ref.desc), s:'devo a ' + esc(x.ref.quem) + (x.info ? (x.info === 'todo mês' ? ' · todo mês' : ' · parcela ' + x.info) : ''), v:x.valor });
   for (const x of R.emprest) venc.push({ chave:`${M}|emp|${x.ref.id}`, dia:x.dia, t:esc(x.ref.desc), s:`empréstimo · parcela ${x.info}`, v:x.valor });
@@ -1041,24 +1035,11 @@ function telaResumo(){
     <div class="hint" style="margin-top:12px">Valor à direita = quanto você <b>pode gastar</b> em cada mês. Entradas que não são "todo mês" só aparecem no mês em que foram lançadas.</div>
   </div>`;
 
-  // devo a pessoas: por pessoa, o que é cada valor, a parcela e quanto falta no total
-  const porPessoa = {};
-  for (const x of R.terc) (porPessoa[x.ref.quem] ||= []).push(x);
-  const devoHTML = Object.keys(porPessoa).length ? `<section class="card">
-    <div class="card-h"><h2>Devo a pessoas em ${nome}</h2><span class="muted num">${brl(R.totTerc)}</span><a href="#" class="lnk-sm" data-act="aba" data-id="dividas">ver tudo →</a></div>
-    <div class="devo">${Object.entries(porPessoa).map(([quem, xs]) => {
-      const tudo = state.terceiros.filter(t => t.quem === quem), falta = soma(tudo.filter(t => t.parcelas), faltaTerc);
-      const semPrazo = tudo.some(t => !t.parcelas && (!t.ate || t.ate >= M));
-      return `<div class="dv"><div class="dvh"><b>${esc(quem)}</b><span class="num">${brl(soma(xs))}</span></div>
-        ${xs.map(x => `<div class="mini"><span>${esc(x.ref.desc)} <span class="faint">${x.info === 'todo mês' ? 'todo mês · <span class="amb">sem nº de parcelas</span>' : x.info ? 'parcela ' + x.info + ' · até ' + nomeMes(fimTerc(x.ref), true) : 'só este mês'}</span></span><span class="num">${brl(x.valor)}</span></div>`).join('')}
-        <div class="s">${falta ? `Falta pagar a ${esc(quem)}: <b class="num">${brl(falta)}</b>` : ''}${semPrazo ? `${falta ? ' + ' : ''}valores mensais sem prazo` : ''}</div></div>`; }).join('')}</div>
-  </section>` : '';
 
   // ordem: o número principal → o que precisa de atenção → o que pagar → a quem devo → detalhes → o que falta configurar
   return hero
     + avisos(M, R)
     + vencHTML
-    + devoHTML
     + cardCategorias(M)
     + `<section>${projHTML}</section>`
     + checklist();
@@ -1363,7 +1344,7 @@ function telaDividas(){
           const i = diffM(t.inicio, M2), ativo = ativosM2.has(t);
           const fim = fimTerc(t), ft = faltaTerc(t);
           let sit;
-          if (!t.parcelas) sit = `todo mês desde ${nomeMes(t.inicio)}${t.ate ? ` até ${nomeMes(t.ate)}` : ' · <span class="amb">quantas parcelas? (edite)</span>'}`;
+          if (!t.parcelas) sit = `todo mês desde ${nomeMes(t.inicio)}${t.ate ? ` até ${nomeMes(t.ate)}` : t.fixa ? '' : ' · <span class="amb">quantas parcelas? (edite)</span>'}`;
           else if (t.parcelas === 1) sit = `pagamento único em ${nomeMes(t.inicio)}`;
           else sit = `${ativo ? `parcela <b>${i + 1} de ${t.parcelas}</b>` : i < 0 ? `começa em ${nomeMes(t.inicio)}` : 'terminou'} · ${t.parcelas}x de ${brl(t.valorParcela)} · última em ${nomeMes(fim)}`;
           return `<div class="row">
