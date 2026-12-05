@@ -1,7 +1,7 @@
 /* Folga — faz o app abrir sem internet.
    Os SEUS DADOS não ficam aqui: ficam no aparelho (localStorage) e nunca são apagados por este arquivo.
    Com internet, o app sempre busca a versão mais nova do site; sem internet, usa a última guardada. */
-const CACHE = 'folga-v4';
+const CACHE = 'folga-v5';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
